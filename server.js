@@ -1,6 +1,11 @@
-require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+
+// Configuracion del Dotenv (solo fuera de produccion: en produccion las variables vienen del entorno
+// y dotenv es una devDependency que no se instala en la imagen)
+if (process.env.NODE_ENV !== "production") {
+	require("dotenv").config();
+}
 
 const { requireAdmin, socioLogin, requireSocio } = require("./src/auth");
 const dataapi = require("./src/dataapi");
