@@ -2,7 +2,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 
-const { login, requireAdmin, socioLogin, requireSocio } = require("./src/auth");
+const { requireAdmin, socioLogin, requireSocio } = require("./src/auth");
+const dataapi = require("./src/dataapi");
 const verify = require("./src/verify");
 const store = require("./src/store");
 const txt = require("./src/txt");
@@ -28,13 +29,9 @@ app.use(verify.cookieToAuth);
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
-app.post("/api/auth/login", async (req, res) => {
-  const { user, pass } = req.body || {};
-  if (!user || !pass) return res.status(400).json({ error: "Falta usuario o contraseña." });
-  const token = await login(user, pass);
-  if (!token) return res.status(401).json({ error: "Usuario o contraseña incorrectos." });
-  res.json({ token });
-});
+// No hay login con usuario/contraseña: toda autenticacion (socios y admins) es
+// via IBMid (OIDC), ver /api/auth/verify/*. El perfil Admin se valida contra la
+// vista VWCOOPEADMINS de db2 (via dataapi) en requireAdmin.
 
 // Socio login — PLACEHOLDER (seam para IBM Verify).
 // DESHABILITADO EN PRODUCCIÓN: todos los socios entran con IBMid (OIDC),
@@ -56,7 +53,7 @@ app.post("/api/auth/socio-login", async (req, res) => {
     return res.status(e.status || 500).json({ error: e.message });
   }
   if (!read.socio) return res.status(404).json({ error: "Socio no encontrado con el código " + key });
-  const token = socioLogin(read.socio);
+  const token = await socioLogin(read.socio);
   res.json({ token, socio: read.socio, source: read.source });
 });
 
@@ -73,11 +70,19 @@ app.post("/api/auth/verify/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-// Get current socio from auth cookie (used after OIDC redirect)
+// Get current socio from auth cookie (used after OIDC redirect).
+// isAdmin viene de VWCOOPEADMINS (via dataapi); solo informa a la UI: la
+// autorizacion real la hace requireAdmin en cada endpoint admin.
 app.get("/api/auth/me", requireSocio, async (req, res) => {
   try {
     const read = await reads.readSocio(store, req.socio.docume);
-    res.json({ socio: read.socio, source: read.source });
+    let isAdmin = false;
+    if (req.socio.email) {
+      const check = await dataapi.isAdminEmail(req.socio.email);
+      if (check.status === "ok") isAdmin = check.isAdmin;
+      else console.error("[auth/me] admin check unavailable:", check.error);
+    }
+    res.json({ socio: read.socio, source: read.source, isAdmin });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
   }
@@ -450,7 +455,7 @@ app.post("/api/socios/txt", requireAdmin, async (req, res) => {
     filename,
     recordCount: rows.length,
     status: "EXPORTED",
-    createdBy: (req.admin && req.admin.user) || "admin",
+    createdBy: (req.admin && req.admin.email) || "unknown",
     txt: result.txt  // Store the TXT content with the batch
   });
 

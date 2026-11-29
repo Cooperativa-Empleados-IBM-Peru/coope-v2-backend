@@ -108,11 +108,11 @@ jobs:
             --min-scale 1 \
             --cpu 0.125 \
             --memory 0.25G \
+            --env-from-configmap prod-envs \
             --env-from-secret session-secret \
             --env-from-configmap DB2_=db2-configmap \
             --env-from-secret DB2_=db2-secret \
             --env-from-configmap coope-api-configmap \
-            --env-from-secret coope-api-secret \
-            --env IS_LOCAL=false
+            --env-from-secret coope-api-secret 
 
           ibmcloud ce app get --name "${CE_APP_NAME}"

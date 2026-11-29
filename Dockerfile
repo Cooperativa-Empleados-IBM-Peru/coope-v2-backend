@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # Build stage: compilers + native module build live only here
 # ---------------------------------------------------------------------------
-FROM registry.access.redhat.com/ubi10/nodejs-22:latest AS build
+FROM registry.access.redhat.com/ubi10/nodejs-22:10.3 AS build
 
 USER root
 RUN dnf upgrade -y --refresh --nodocs && \
@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/opt/app-root/src/.npm,uid=1001,gid=0 \
 # ---------------------------------------------------------------------------
 # Runtime stage: no compilers, no build tools, minimal footprint
 # ---------------------------------------------------------------------------
-FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:latest
+FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:10.3
 
 USER root
 RUN microdnf upgrade -y --refresh --nodocs && \

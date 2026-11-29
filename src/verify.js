@@ -303,7 +303,7 @@ async function getAuthenticatedIdentity(idToken, accessToken) {
 }
 
 // ─── cookie helpers ─────────────────────────────────────────────────────────
-const IS_LOCAL = process.env.NODE_ENV !== "production" && !process.env.APP_ID_REDIRECT_URI?.includes("https");
+const IS_LOCAL = process.env.IS_LOCAL === "true";
 
 const COOKIE_OPTS = {
   httpOnly: true,
@@ -403,7 +403,7 @@ async function verifyCallbackHandler(req, res) {
       return res.status(503).json({ error: "Base de datos no disponible — intenta de nuevo." });
     }
 
-    const token = socioLogin(read.socio);
+    const token = await socioLogin(read.socio, email);
     console.log("[verify/callback] token generated, redirecting to frontend");
 
     setAuthCookie(res, token);

@@ -1,9 +1,14 @@
 # Cooperativa IBM — backend API
 
-A small Express API that the site's admin login talks to. It provides:
+A small Express API for the portal. **All authentication is via IBMid (OIDC)** —
+there is no username/password login. Administrators are the users listed in the
+Db2 view `VWCOOPEADMINS`; that is checked on every admin request through the
+data API (`POST {DATAAPI_URL}/users/is-admin`) and fails closed (403 if not an
+admin, 503 if the data API is unreachable). It provides:
 
-- `POST /api/auth/login` — admin login, returns a JWT
-- `POST /api/auth/socio-login` — socio login (placeholder del seam IBM Verify), returns `{ token, socio }`
+- `GET /api/auth/verify/login` / `GET /api/auth/verify/callback` — IBMid (OIDC) login; sets the httpOnly `auth_token` cookie
+- `GET /api/auth/me` — current session: `{ socio, source, isAdmin }` (`isAdmin` comes from `VWCOOPEADMINS`)
+- `POST /api/auth/socio-login` — dev-only (`ALLOW_SOCIO_LOGIN=true`), disabled by default
 - `GET /api/content` — public: `{ anuncios, proveedores, tasas, servicios, ... }`, plus `updatedAt` (global) and `sectionUpdatedAt` (`{ tasas, ahorroTasas, anuncios, proveedores, historia, productos, servicios, ... }`) with the ISO timestamp of the last change to each section. El frontend hace *polling* de este endpoint cada 8 s y re-hidrata solo cuando cambia `updatedAt` (y no hay una edición admin en curso), de modo que las publicaciones se ven en todos los navegadores sin recargar.
 - `POST /api/anuncios` / `DELETE /api/anuncios/:id` — admin only. Al crear un anuncio se envía un correo (BCC) a todos los socios con `NOMBC2` válido; la respuesta incluye `notified: { sent, skipped, source }`. La lista de destinatarios sale de db2 (padrón completo) cuando `DATAAPI_ENABLED=true`, unida con los socios que solo están en el mirror local; si db2 falla se cae al mirror local con un aviso. Requiere `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` (ver `.env.example`); si faltan, el anuncio se publica igual y el envío se omite con un aviso en el log.
 - `POST /api/proveedores` / `PUT /api/proveedores/:id` / `DELETE /api/proveedores/:id` — admin only. El payload acepta `destacado` (bool): los proveedores con `destacado:true` encabezan el carrusel "Destacados de la semana". Al **crear** un proveedor se notifica por correo (BCC) a los socios igual que con los anuncios (mismo `SMTP_*`; respuesta con `notified: { sent, skipped }`).
@@ -20,7 +25,6 @@ IBM Cloudant for a real deployment (`STORAGE=cloudant`).
 cd backend
 cp .env.example .env
 npm install
-npm run hash-password -- "choose-a-real-password"   # paste the output into ADMIN_PASSWORD_HASH in .env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"  # paste into JWT_SECRET in .env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"  # run again: paste into STATE_SECRET in .env (must differ from JWT_SECRET)
 npm start
@@ -30,9 +34,11 @@ The API listens on `http://localhost:8080`. Quick check:
 
 ```bash
 curl http://localhost:8080/api/health
-curl -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" \
-  -d '{"user":"admin","pass":"choose-a-real-password"}'
 ```
+
+Sign in through the browser at `/api/auth/verify/login` (IBMid). Admin
+endpoints additionally require the account to be listed in `VWCOOPEADMINS`, and
+`DATAAPI_URL` must point to a reachable `coope-backend`.
 
 With `STORAGE=file` (the default), data is kept in `backend/data.json`, created
 automatically on first run.
@@ -76,14 +82,12 @@ ibmcloud ce application create --name coop-api \
   --env STORAGE=cloudant \
   --env CLOUDANT_AUTH_TYPE=IAM \
   --env CLOUDANT_DB=cooperativa-ibm \
-  --env ADMIN_USER=admin \
   --env ALLOWED_ORIGIN=https://aliceparedes.github.io
 
 # Store secrets separately (not as plain env vars)
 ibmcloud ce secret create --name coop-secrets \
   --from-literal CLOUDANT_URL=<url from service-key output> \
   --from-literal CLOUDANT_APIKEY=<apikey from service-key output> \
-  --from-literal ADMIN_PASSWORD_HASH=<output of `npm run hash-password -- "..."`> \
   --from-literal JWT_SECRET=<random string, min 32 chars> \
   --from-literal STATE_SECRET=<a different random string, min 32 chars>
 
