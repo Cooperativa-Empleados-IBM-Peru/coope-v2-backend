@@ -2,23 +2,22 @@
   "name": "cooperativa-ibm-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "API backend for the IBM Cooperativa site: admin auth + anuncios/proveedores/tasas storage.",
+  "description": "API backend for the IBM Cooperativa site: IBMid (OIDC) auth + anuncios/proveedores/tasas storage.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js",
-    "hash-password": "node src/hash-password.js"
+    "dev": "node server.js"
   },
   "dependencies": {
-    "@ibm-cloud/cloudant": "^0.12.27",
-    "bcryptjs": "^3.0.3",
+    "@ibm-cloud/cloudant": "^0.12.28",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "ibm_db": "^4.1.0",
-    "jose": "^6.2.17",
-    "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^10.4.0"
+    "ibm_db": "^4.1.1",
+    "jose": "^6.2.18",
+    "nodemailer": "^10.6.1"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10"
   }
 }

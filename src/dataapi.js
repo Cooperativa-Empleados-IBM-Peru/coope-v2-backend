@@ -20,27 +20,35 @@ function isEnabled() {
   return DATAAPI_ENABLED && DATAAPI_URL.length > 0;
 }
 
-function request(url) {
+function request(url, { method = "GET", body } = {}) {
   return new Promise((resolve, reject) => {
     const mod = url.startsWith("https:") ? https : http;
-    const req = mod.get(url, (res) => {
-      let body = "";
+    const payload = body === undefined ? null : JSON.stringify(body);
+    const headers = { Accept: "application/json" };
+    if (payload !== null) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = Buffer.byteLength(payload);
+    }
+    const req = mod.request(url, { method, headers }, (res) => {
+      let text = "";
       res.setEncoding("utf8");
-      res.on("data", (chunk) => (body += chunk));
+      res.on("data", (chunk) => (text += chunk));
       res.on("end", () => {
         let json = null;
         try {
-          json = body ? JSON.parse(body) : null;
+          json = text ? JSON.parse(text) : null;
         } catch {
           /* body no es JSON; se ignora */
         }
-        resolve({ status: res.statusCode, body, json });
+        resolve({ status: res.statusCode, body: text, json });
       });
     });
     req.on("error", reject);
     req.setTimeout(TIMEOUT_MS, () => {
       req.destroy(new Error(`timeout tras ${TIMEOUT_MS}ms`));
     });
+    if (payload !== null) req.write(payload);
+    req.end();
   });
 }
 
@@ -128,4 +136,25 @@ async function readSocioByEmail(email) {
   return { status: "ok", socio: result.rows[0] };
 }
 
-module.exports = { isEnabled, readSocio, readSocioByEmail, listAllSocios, DATAAPI_URL };
+// Autorizacion de Admin: el perfil se valida contra la vista VWCOOPEADMINS de db2,
+// SIEMPRE a traves del dataapi (POST /users/is-admin). No depende de DATAAPI_ENABLED
+// (ese flag solo controla la lectura de perfiles con mirror local) y no tiene
+// fallback local: ante cualquier fallo devuelve "unavailable" y el llamador debe
+// denegar el acceso (falla cerrado).
+// Devuelve { status: "ok", isAdmin: boolean } | { status: "unavailable", error }
+async function isAdminEmail(email) {
+  const key = String(email || "").trim();
+  if (!key) return { status: "ok", isAdmin: false };
+  if (!DATAAPI_URL) return { status: "unavailable", error: "DATAAPI_URL no configurado" };
+  try {
+    const res = await request(`${DATAAPI_URL}/users/is-admin`, { method: "POST", body: { email: key } });
+    if (res.status === 200 && res.json && typeof res.json.isAdmin === "boolean") {
+      return { status: "ok", isAdmin: res.json.isAdmin === true };
+    }
+    return { status: "unavailable", error: `dataapi respondió ${res.status}` };
+  } catch (e) {
+    return { status: "unavailable", error: `dataapi no disponible: ${e.message}` };
+  }
+}
+
+module.exports = { isEnabled, readSocio, readSocioByEmail, listAllSocios, isAdminEmail, DATAAPI_URL };
