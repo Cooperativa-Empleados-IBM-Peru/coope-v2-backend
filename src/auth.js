@@ -4,14 +4,15 @@ const bcrypt = require("bcryptjs");
 const ADMIN_USER = process.env.ADMIN_USER || "admin";
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || "";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const JWT_SECRET = process.env.JWT_SECRET || "";
+const JWT_SECRET_MIN_LENGTH = 32;
+const secret = process.env.JWT_SECRET || "";
 
-if (!JWT_SECRET) {
-  console.warn(
-    "[WARN] JWT_SECRET is not set. Using an insecure development default — set a real secret before deploying."
+// Obligatorio: sin un secreto fuerte cualquiera podria firmar tokens admin/socio.
+if (secret.trim().length < JWT_SECRET_MIN_LENGTH) {
+  throw new Error(
+    `JWT_SECRET is required and must be at least ${JWT_SECRET_MIN_LENGTH} characters long (not set, empty or too short). Refusing to start.`
   );
 }
-const secret = JWT_SECRET || "dev-only-insecure-secret-change-me";
 
 if (!ADMIN_PASSWORD_HASH && !ADMIN_PASSWORD) {
   console.warn(

@@ -31,7 +31,15 @@ const ISSUER = (process.env.APP_ID_OAUTH_SERVER_URL || "").replace(/\/+$/, "");
 const CLIENT_ID = process.env.APP_ID_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.APP_ID_CLIENT_SECRET || "";
 const REDIRECT_URI = process.env.APP_ID_REDIRECT_URI || "";
+const STATE_SECRET_MIN_LENGTH = 32;
 const STATE_SECRET = process.env.STATE_SECRET || "";
+
+// Obligatorio: sin un secreto fuerte el "state" (proteccion CSRF del login OIDC) puede falsificarse.
+if (STATE_SECRET.trim().length < STATE_SECRET_MIN_LENGTH) {
+  throw new Error(
+    `STATE_SECRET is required and must be at least ${STATE_SECRET_MIN_LENGTH} characters long (not set, empty or too short). Refusing to start.`
+  );
+}
 
 // ─── DB2 direct connection ──────────────────────────────────────────────────
 const DB2_CONN_STR = process.env.DB2_CONNECTION_STRING || "";

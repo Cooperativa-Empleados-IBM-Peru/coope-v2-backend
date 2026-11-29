@@ -22,6 +22,7 @@ cp .env.example .env
 npm install
 npm run hash-password -- "choose-a-real-password"   # paste the output into ADMIN_PASSWORD_HASH in .env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"  # paste into JWT_SECRET in .env
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"  # run again: paste into STATE_SECRET in .env (must differ from JWT_SECRET)
 npm start
 ```
 
@@ -83,7 +84,8 @@ ibmcloud ce secret create --name coop-secrets \
   --from-literal CLOUDANT_URL=<url from service-key output> \
   --from-literal CLOUDANT_APIKEY=<apikey from service-key output> \
   --from-literal ADMIN_PASSWORD_HASH=<output of `npm run hash-password -- "..."`> \
-  --from-literal JWT_SECRET=<a long random string>
+  --from-literal JWT_SECRET=<random string, min 32 chars> \
+  --from-literal STATE_SECRET=<a different random string, min 32 chars>
 
 ibmcloud ce application update --name coop-api --env-from-secret coop-secrets
 ```
