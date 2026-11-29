@@ -14,8 +14,9 @@ WORKDIR /opt/app-root/src
 
 # Install dependencies first so this layer is cached until package*.json changes
 COPY --chown=1001:0 package.json package-lock.json ./
+# Prune devDependencies afterwards so only production modules reach the runtime stage
 RUN --mount=type=cache,target=/opt/app-root/src/.npm,uid=1001,gid=0 \
-    npm ci
+    npm ci && npm prune --omit=dev
 
 # ---------------------------------------------------------------------------
 # Runtime stage: no compilers, no build tools, minimal footprint
