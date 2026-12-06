@@ -338,7 +338,7 @@ app.delete("/api/ahorro-tasas/:id", requireAdmin, async (req, res) => {
   res.status(204).end();
 });
 
-// ---------- socios: perfiles autoservicio + TXT bulk para el S400 ----------
+// ---------- socios: perfiles autoservicio + TXT bulk para el AS400 ----------
 // Los socios leen/actualizan su propio perfil (login demo) y el admin genera
 // el TXT delimitado con todos los socios desde la BD.
 

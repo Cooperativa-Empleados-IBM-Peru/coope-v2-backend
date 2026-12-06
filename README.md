@@ -14,7 +14,7 @@ admin, 503 if the data API is unreachable). It provides:
 - `POST /api/proveedores` / `PUT /api/proveedores/:id` / `DELETE /api/proveedores/:id` — admin only. El payload acepta `destacado` (bool): los proveedores con `destacado:true` encabezan el carrusel "Destacados de la semana". Al **crear** un proveedor se notifica por correo (BCC) a los socios igual que con los anuncios (mismo `SMTP_*`; respuesta con `notified: { sent, skipped }`).
 - `PUT /api/tasas` — admin only
 - `PUT /api/productos/:key` / `PUT /api/servicios/:key` — admin only; edita `title` / `desc` (productos también `cat`) del mapa fijo de tarjetas. Keys de servicios: `seguro-autos`, `fondo-sepelio`, `oncosalud`.
-- `POST /api/socios/txt` — admin only; serializes partner updates to the 21-field semicolon-delimited TXT for the S400
+- `POST /api/socios/txt` — admin only; serializes partner updates to the 21-field semicolon-delimited TXT for the AS400
 
 Storage is pluggable: a JSON file by default (fine for local testing), or
 IBM Cloudant for a real deployment (`STORAGE=cloudant`).
@@ -119,11 +119,11 @@ call the API:
 ibmcloud ce application update --name coop-api --env ALLOWED_ORIGIN=https://your-domain
 ```
 
-## Autoservicio de socios + export TXT para el S400
+## Autoservicio de socios + export TXT para el AS400
 
 Los socios actualizan su propio perfil desde el sitio; el administrador solo
 **descarga el TXT bulk** con todos los socios (formato delimitado por `;`, 21
-campos, CRLF) para cargarlo en el S400.
+campos, CRLF) para cargarlo en el AS400.
 
 ### Flujo
 
@@ -134,14 +134,14 @@ campos, CRLF) para cargarlo en el S400.
    `PUT /api/socios/:docume` para guardar cambios.
 2. **Admin** entra, nav **Descargar TXT**, y pulsa **Descargar TXT**: baja
    `socios-{YYYYMMDD}.txt` con todos los socios actualizados.
-3. Entregar ese archivo a José para cargarlo en el S400.
+3. Entregar ese archivo a José para cargarlo en el AS400.
 
-El admin **no edita socios desde la web**; eso se hace directo en el S400.
+El admin **no edita socios desde la web**; eso se hace directo en el AS400.
 
 ### Convenciones del TXT
 
 - Formato de José: filas separadas por `;`, exactamente **21 campos por fila**
-  (20 separadores, sin `;` final), line endings CRLF, UTF-8. El S400 carga cada
+  (20 separadores, sin `;` final), line endings CRLF, UTF-8. El AS400 carga cada
   fila partiéndola con `;` y validando que tenga exactamente 21 partes.
 - **21 campos** en orden fijo (ver `LAYOUT` en `backend/src/txt.js`):
   `DOCUME(6) | TIPDID(1) | DOCIDE(11) | APEPAT(20) | APEMAT(20) | NOMBRE(30) |
@@ -149,7 +149,7 @@ El admin **no edita socios desde la web**; eso se hace directo en el S400.
   NOMBC2(50) | TELCEL(9) | NACION(1) | CCIUDA(6) | NOMCON(40) | DNICY(8, DNI
   del cónyuge) | ESTCIV(1) | CARGAM(2) | OFICIO(20) | SECTO1(2)`.
 - **Campo vacío = no tocar** → se escribe como `;` consecutivo (nada entre
-  separadores) y el S400 conserva el valor actual.
+  separadores) y el AS400 conserva el valor actual.
 - La **clave de la fila** es `DOCUME` y siempre se manda (nunca vacío).
 - `;` y saltos de línea están prohibidos dentro de cualquier valor (romperían
   el formato delimitado).

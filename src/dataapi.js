@@ -52,19 +52,19 @@ function request(url, { method = "GET", body } = {}) {
   });
 }
 
-// DB2 (LoopBack) → S400 (PRD) field name mapping.
+// DB2 (LoopBack) → AS400 (PRD) field name mapping.
 // LoopBack lowercase → uppercase already done by queryFilter;
-// this maps DB2-specific names to the S400 names the rest of the code expects.
-const DB2_TO_S400 = {
+// this maps DB2-specific names to the AS400 names the rest of the code expects.
+const DB2_TO_AS400 = {
   CODEMPLEADO: "DOCUME",
   // Add more here if DB2 adds columns with different names
 };
 
 function mapToS400(row) {
   const out = { ...row };
-  for (const [db2, s400] of Object.entries(DB2_TO_S400)) {
+  for (const [db2, as400] of Object.entries(DB2_TO_AS400)) {
     if (db2 in out) {
-      out[s400] = out[db2];
+      out[as400] = out[db2];
       // keep original too so dataapi lookups still work
     }
   }

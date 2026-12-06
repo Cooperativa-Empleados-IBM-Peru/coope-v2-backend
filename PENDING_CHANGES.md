@@ -185,7 +185,7 @@ Returns batch details with associated changes.
 - **21 fields** per row
 - **Semicolon-delimited** (`;`)
 - **CRLF** line endings (`\r\n`)
-- **Empty field** = "no tocar" (don't modify in S400)
+- **Empty field** = "no tocar" (don't modify in AS400)
 - **UTF-8** encoding
 
 Example:

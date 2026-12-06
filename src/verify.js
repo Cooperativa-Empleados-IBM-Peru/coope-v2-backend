@@ -71,7 +71,7 @@ function getDb2Conn() {
 }
 
 // DB2 COOPESOCIOS keys socios by CODEMPLEADO, not DOCUME (verified: no DOCUME
-// column). Mirrors dataapi.js DB2_TO_S400 so the direct path exposes DOCUME the
+// column). Mirrors dataapi.js DB2_TO_AS400 so the direct path exposes DOCUME the
 // same way the dataapi read path does (socioLogin + frontend expect it).
 function rowToSocio(row) {
   const socio = {};
